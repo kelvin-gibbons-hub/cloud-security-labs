@@ -21,8 +21,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Checkov
-        uses: bridgecrewio/checkov-action@v6
+        uses: bridgecrewio/checkov-action@v12
         with:
           directory: terraform/lab-01-secure-s3
           framework: terraform
           soft_fail: false
+          output_format: cli
