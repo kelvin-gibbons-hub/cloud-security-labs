@@ -1,0 +1,28 @@
+
+name: Terraform Security Scan
+
+on:
+  push:
+    paths:
+      - "terraform/lab-01-secure-s3/**"
+      - ".github/workflows/terraform-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-scan:
+    name: Check Terraform Security
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@v6
+        with:
+          directory: terraform/lab-01-secure-s3
+          framework: terraform
+          soft_fail: false
