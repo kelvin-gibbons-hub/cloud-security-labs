@@ -127,3 +127,104 @@ The lab demonstrates foundational secure Terraform configuration, not a complete
 **Session:** Day 31  
 **Focus:** Terraform, DevSecOps, AWS S3 Security  
 **Status:** Configuration locally validated; no AWS deployment.
+
+---
+
+## Day 32 — Automated Terraform Security Scanning
+
+### Objective
+
+Extend the secure S3 Terraform lab with automated infrastructure-as-code security scanning using GitHub Actions and Checkov.
+
+The objective was to detect configuration weaknesses before deployment, remediate one verified finding, and document remaining risks.
+
+### Implementation
+
+Created the GitHub Actions workflow:
+
+`.github/workflows/terraform-security.yml`
+
+The workflow:
+
+- Runs when matching Terraform files or the workflow configuration change.
+- Supports manual execution.
+- Uses read-only repository permissions.
+- Checks out the repository on a GitHub-hosted runner.
+- Executes Checkov against the Terraform S3 lab.
+- Reports security-policy failures without deploying resources.
+
+### Initial Security Scan
+
+Checkov reported six findings:
+
+| Check ID | Issue |
+|---|---|
+| CKV_AWS_21 | S3 versioning not enabled |
+| CKV_AWS_18 | Access logging not configured |
+| CKV_AWS_145 | KMS encryption not configured |
+| CKV2_AWS_61 | Lifecycle configuration missing |
+| CKV_AWS_144 | Cross-region replication missing |
+| CKV2_AWS_62 | Event notifications missing |
+
+### Remediation
+
+The versioning finding was selected for remediation.
+
+Added a dedicated Terraform resource:
+
+```hcl
+resource "aws_s3_bucket_versioning" "security_lab" {
+  bucket = aws_s3_bucket.security_lab.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+```
+
+An initial incorrect placement of `versioning_configuration` inside the public-access-block resource was identified and corrected.
+
+### Verification
+
+After the corrected configuration was committed, Checkov was executed again through GitHub Actions.
+
+**Observed results:**
+
+- Initial reported findings: 6
+- `CKV_AWS_21`: Passed after remediation
+- Remaining reported findings: 5
+- Overall security scan: Remaining failures reported
+- AWS deployment: Not performed
+
+The results support the conclusion that the targeted source-code remediation satisfied the scanner's versioning check.
+
+### Residual Findings
+
+The following checks remain open:
+
+- `CKV_AWS_18` — Access logging
+- `CKV_AWS_145` — KMS encryption
+- `CKV2_AWS_61` — Lifecycle configuration
+- `CKV_AWS_144` — Cross-region replication
+- `CKV2_AWS_62` — Event notifications
+
+These findings require additional risk assessment or remediation. They have not been accepted as production risks or suppressed.
+
+### Lessons Learned
+
+This lab demonstrated the difference between Terraform configuration validation and infrastructure security scanning.
+
+It reinforced the importance of examining scanner evidence, verifying resource structure, correcting root causes, and re-running automated checks after changes.
+
+A failed CI security check can provide valuable evidence even when the targeted remediation is successful.
+
+### Limitations and Future Improvements
+
+- The scan inspected Terraform source code, not deployed AWS resources.
+- No live S3 configuration or data-access controls were tested.
+- The remaining findings require contextual assessment.
+- Future work should introduce pull-request checks, automated Terraform validation, and risk-based security gates.
+- Third-party GitHub Actions should ultimately be pinned to reviewed commit hashes for supply-chain integrity.
+
+**Day 32 Status:** Automated scanner operational; one targeted finding remediated and verified; five findings remain open.
+
